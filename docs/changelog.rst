@@ -1,6 +1,9 @@
 Changelog
 =========
 
+- :feature:`-` ``get_label`` reads one label by its id, and ``download`` fetches a file a label's
+  ``label_download`` names (PDF, PNG or ZPL) as bytes, refused unless it is a download on
+  ``api.shipstation.com``
 - :support:`-` Require Python 3.14, the floor the other Impress Designs SDKs already share
 
 - :release:`1.5.0 <21st October 2026>`

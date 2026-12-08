@@ -226,6 +226,31 @@ class ShipStationClient:
         )
         yield from self.iter_labels(parameters)
 
+    def get_label(self, label_id: str) -> Label:
+        """Get a specific label, with each package's own downloads."""
+        response = self.make_request("GET", f"/v2/labels/{quote(label_id, safe='')}")
+        response.raise_for_status()
+        return Label.model_validate(response.json())
+
+    def download(self, url: str) -> bytes:
+        """Download a file a label names in a ``label_download``: its PDF, PNG or ZPL.
+
+        The request goes to this client's own host with its own key, so a URL naming any
+        other host, or a path outside ``/v2/downloads/``, is refused rather than sent the key.
+
+        Raises
+        ------
+        ValueError
+            If the URL is not a download on ShipStation's API host.
+        """
+        parts = urlsplit(url)
+        if parts.scheme != "https" or parts.hostname != API_HOST or not parts.path.startswith("/v2/downloads/"):
+            msg = f"Not a ShipStation download URL: {url!r}"
+            raise ValueError(msg)
+        response = self.make_request("GET", parts.path)
+        response.raise_for_status()
+        return response.content or b""
+
     def list_webhooks(self) -> list[Webhook]:
         """Get the account's webhook subscriptions."""
         response = self.make_request("GET", "/v2/environment/webhooks")
