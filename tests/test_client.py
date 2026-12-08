@@ -347,6 +347,51 @@ def test_iter_labels_at_refuses_any_other_url(url: str) -> None:
         list(client.iter_labels_at(url))
 
 
+def test_get_label_reads_one_label_with_its_packages_downloads(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A label read by its id carries a download for each of its packages."""
+    client = ShipStationClient(api_key="test-key")
+    zpl = "https://api.shipstation.com/v2/downloads/11/abc/labelpackage-2.zpl"
+    body = {**_label("se-1"), "packages": [{"sequence": 1, "tracking_number": "1Z1", "label_download": {"zpl": zpl}}]}
+    recorder = _record(client, monkeypatch, [_response(200, body)])
+
+    label = client.get_label("se-1")
+
+    assert (recorder.calls[0]["method"], recorder.calls[0]["url"]) == ("GET", "/v2/labels/se-1")
+    assert label.packages is not None
+    assert label.packages[0].label_download is not None
+    assert label.packages[0].label_download.zpl == zpl
+
+
+def test_download_fetches_a_label_file_from_this_clients_host(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A download URL is fetched by its path, as bytes, through the client's own session."""
+    client = ShipStationClient(api_key="test-key")
+    response = _response(200)
+    response._content = b"^XA^FO0,0^GFA,1,1,1,F^XZ"  # noqa: SLF001 -- no public way to seed a canned body
+    recorder = _record(client, monkeypatch, [response])
+
+    content = client.download("https://api.shipstation.com/v2/downloads/11/abc/labelpackage-2.zpl")
+
+    assert content == b"^XA^FO0,0^GFA,1,1,1,F^XZ"
+    assert (recorder.calls[0]["method"], recorder.calls[0]["url"]) == ("GET", "/v2/downloads/11/abc/labelpackage-2.zpl")
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://evil.example/v2/downloads/11/abc/label-1.zpl",
+        "http://api.shipstation.com/v2/downloads/11/abc/label-1.zpl",
+        "https://api.shipstation.com/v2/labels/se-1",
+        "https://api.shipstation.com.evil.example/v2/downloads/11/abc/label-1.zpl",
+    ],
+)
+def test_download_refuses_any_other_url(url: str) -> None:
+    """The API key never goes anywhere but ShipStation's downloads."""
+    client = ShipStationClient(api_key="test-key")
+
+    with pytest.raises(ValueError, match="Not a ShipStation download URL"):
+        client.download(url)
+
+
 def test_create_webhook_sends_its_headers(monkeypatch: pytest.MonkeyPatch) -> None:
     """The headers ShipStation should send with every call go up with the subscription."""
     client = ShipStationClient(api_key="test-key")
