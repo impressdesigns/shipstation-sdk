@@ -1,6 +1,10 @@
 Changelog
 =========
 
+- :feature:`-` ``set_shipment_internal_notes`` sets or appends to a shipment's internal notes
+  through ShipStation's own notes route, which keeps them where a full ``update_shipment`` can drop them
+
+- :release:`1.6.0 <8th December 2026>`
 - :feature:`-` ``get_label`` reads one label by its id, and ``download`` fetches a file a label's
   ``label_download`` names (PDF, PNG or ZPL) as bytes, refused unless it is a download on
   ``api.shipstation.com``
