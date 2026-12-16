@@ -184,6 +184,21 @@ class ShipStationClient:
         response.raise_for_status()
         return Shipment.model_validate(response.json())
 
+    def set_shipment_internal_notes(self, shipment_id: str, note: str, *, append: bool = False) -> str:
+        """Set a shipment's internal notes, or add ``note`` to their end, and return the notes it now holds.
+
+        ShipStation's own route for the notes. A full ``update_shipment`` can be answered with
+        success and still leave a store's shipment's notes as they were.
+        """
+        response = self.make_request(
+            "POST",
+            f"/v2/shipments/{quote(shipment_id, safe='')}/internal_notes",
+            json={"note": note, "mode": "append" if append else "overwrite"},
+        )
+        response.raise_for_status()
+        notes: str = response.json().get("internal_notes") or ""
+        return notes
+
     def list_labels(self, parameters: LabelListParameters | None = None) -> LabelsList:
         """Get a page of labels."""
         params = parameters.model_dump(mode="json", exclude_none=True) if parameters else {}

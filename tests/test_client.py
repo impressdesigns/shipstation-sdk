@@ -362,6 +362,22 @@ def test_get_label_reads_one_label_with_its_packages_downloads(monkeypatch: pyte
     assert label.packages[0].label_download.zpl == zpl
 
 
+@pytest.mark.parametrize(("append", "mode"), [(False, "overwrite"), (True, "append")])
+def test_set_shipment_internal_notes_posts_to_the_notes_route(
+    monkeypatch: pytest.MonkeyPatch, *, append: bool, mode: str
+) -> None:
+    """The notes go to their own route, and the notes the shipment now holds come back."""
+    client = ShipStationClient(api_key="test-key")
+    recorder = _record(client, monkeypatch, [_response(200, {"internal_notes": "SO4006354"})])
+
+    notes = client.set_shipment_internal_notes("se-1", "SO4006354", append=append)
+
+    assert notes == "SO4006354"
+    call = recorder.calls[0]
+    assert (call["method"], call["url"]) == ("POST", "/v2/shipments/se-1/internal_notes")
+    assert call["json"] == {"note": "SO4006354", "mode": mode}
+
+
 def test_download_fetches_a_label_file_from_this_clients_host(monkeypatch: pytest.MonkeyPatch) -> None:
     """A download URL is fetched by its path, as bytes, through the client's own session."""
     client = ShipStationClient(api_key="test-key")
