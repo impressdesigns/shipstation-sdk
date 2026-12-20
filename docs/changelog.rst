@@ -1,6 +1,7 @@
 Changelog
 =========
 
+- :release:`1.7.0 <16th December 2026>`
 - :feature:`-` ``set_shipment_internal_notes`` sets or appends to a shipment's internal notes
   through ShipStation's own notes route, which keeps them where a full ``update_shipment`` can drop them
 
